@@ -165,160 +165,36 @@ namespace Com.A9.FileReader
             }
             System.IO.File.Delete(path);
         }
-#if UNITY_WEBGL && !UNITY_EDITOR
 
-public static void ReadJson<T>(string fileName, out T t, bool full_type = false)
-        {
-            if (!File.Exists(path + fileName))
-            {
-                t = default(T);
-                return;
-            }
-            StreamReader r = null;
-            try
-            {
-                r = new StreamReader(path + fileName);
-                var json = r.ReadToEnd();
-                if (full_type)
-                {
-                    JsonSerializerSettings settings = new JsonSerializerSettings { TypeNameHandling = TypeNameHandling.All };
-                    var items = JsonConvert.DeserializeObject<T>(json, settings);
-                    t = items;
-                }
-                else
-                {
-                    var items = JsonConvert.DeserializeObject<T>(json);
-                    t = items;
-                }
-                r.Close();
-            }
-            catch (Exception ex)
-            {
-                Debug.Log(ex);
-                r?.Close();
-                File.Delete(path + fileName);
-                t = default(T);
-            }
-        }
-
-        public static void ReadJson<T>(string fileName, out T t, JsonSerializerSettings setting)
-        {
-            if (!File.Exists(path + fileName))
-            {
-                t = default(T);
-                return;
-            }
-            StreamReader r = null;
-            try
-            {
-                r = new StreamReader(path + fileName);
-                var json = r.ReadToEnd();
-                var items = JsonConvert.DeserializeObject<T>(json, setting);
-                t = items;
-                r.Close();
-            }
-            catch (Exception ex)
-            {
-                Debug.Log(ex);
-                r?.Close();
-                File.Delete(path + fileName);
-                t = default(T);
-            }
-        }
-//     public static void ReadJson<T>(string fileName, out T t, bool full_type = false)
-//     {
-//         WXFileSystemManager fs = WX.GetFileSystemManager();
-
-//         if (fs.AccessSync(WX.env.USER_DATA_PATH + "/" + fileName).Equals("access:ok"))
-//         {
-//             string data = fs.ReadFileSync(WX.env.USER_DATA_PATH + "/" + fileName, "utf-8");
-//             if (data != "")
-//             {
-//                 t = JsonConvert.DeserializeObject<T>(data);
-//                 Debug.Log("have local storage");
-//                 return;
-//             }
-//         }
-//         Debug.Log("didnt have local storage");
-//         t = default(T);
-//     }
-// public static void ReadJson<T>(string fileName, out T t, JsonSerializerSettings setting)
-//     {
-//         WXFileSystemManager fs = WX.GetFileSystemManager();
-
-//         if (fs.AccessSync(WX.env.USER_DATA_PATH + "/" + fileName).Equals("access:ok"))
-//         {
-//             string data = fs.ReadFileSync(WX.env.USER_DATA_PATH + "/" + fileName, "utf-8");
-//             if (data != "")
-//             {
-//                 t = JsonConvert.DeserializeObject<T>(data,setting);
-//                 Debug.Log("have local storage");
-//                 return;
-//             }
-//         }
-//         Debug.Log("didnt have local storage");
-//         t = default(T);
-//     }
-#else
         public static void ReadJson<T>(string fileName, out T t, bool full_type = false)
         {
-            if (!File.Exists(path + fileName))
-            {
-                t = default(T);
-                return;
-            }
-            StreamReader r = null;
-            try
-            {
-                r = new StreamReader(path + fileName);
-                var json = r.ReadToEnd();
-                if (full_type)
-                {
-                    JsonSerializerSettings settings = new JsonSerializerSettings { TypeNameHandling = TypeNameHandling.All };
-                    var items = JsonConvert.DeserializeObject<T>(json, settings);
-                    t = items;
-                }
-                else
-                {
-                    var items = JsonConvert.DeserializeObject<T>(json);
-                    t = items;
-                }
-                r.Close();
-            }
-            catch (Exception ex)
-            {
-                Debug.Log(ex);
-                r?.Close();
-                File.Delete(path + fileName);
-                t = default(T);
-            }
+            var settings = full_type
+                ? new JsonSerializerSettings { TypeNameHandling = TypeNameHandling.All }
+                : null;
+            ReadJson(fileName, out t, settings);
         }
 
         public static void ReadJson<T>(string fileName, out T t, JsonSerializerSettings setting)
         {
-            if (!File.Exists(path + fileName))
-            {
-                t = default(T);
-                return;
-            }
-            StreamReader r = null;
+            t = default(T);
+            string filePath = path + fileName;
+            if (!File.Exists(filePath)) return;
+
             try
             {
-                r = new StreamReader(path + fileName);
-                var json = r.ReadToEnd();
-                var items = JsonConvert.DeserializeObject<T>(json, setting);
-                t = items;
-                r.Close();
+                string json = File.ReadAllText(filePath);
+                if (string.IsNullOrWhiteSpace(json))
+                    throw new JsonSerializationException("Empty JSON file");
+                t = JsonConvert.DeserializeObject<T>(json, setting);
             }
             catch (Exception ex)
             {
-                Debug.Log(ex);
-                r?.Close();
-                File.Delete(path + fileName);
-                t = default(T);
+                // A failed read may be temporary or caused by a different data version.
+                // Only explicit deletion requests should remove the original file.
+                Debug.LogWarning($"[xmlReader] Cannot read {fileName}: {ex.Message}");
             }
         }
-#endif
+
         public static bool Exist<T>(string fileName)
         {
             if (!File.Exists(path + fileName))
